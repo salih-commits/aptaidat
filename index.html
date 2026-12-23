@@ -1,0 +1,1723 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>Hikmet Efendi Apartmanı - 2026 Aidat Takip</title>
+    <!-- Tailwind CSS -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <!-- Google Fonts: Inter -->
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+    <!-- Phosphor Icons -->
+    <script src="https://unpkg.com/@phosphor-icons/web"></script>
+    <!-- SheetJS (Excel / CSV Okuma) -->
+    <script src="https://cdn.sheetjs.com/xlsx-0.20.1/package/dist/xlsx.full.min.js"></script>
+    <!-- jsPDF & AutoTable (PDF Rapor Oluşturma) -->
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf/2.5.1/jspdf.umd.min.js"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/jspdf-autotable/3.8.2/jspdf.plugin.autotable.min.js"></script>
+    <script>
+        tailwind.config = {
+            theme: {
+                extend: {
+                    fontFamily: {
+                        sans: ['Inter', 'sans-serif'],
+                    },
+                    colors: {
+                        navy: {
+                            800: '#1e293b',
+                            900: '#0f172a',
+                            950: '#020617',
+                        },
+                        emerald: {
+                            50: '#ecfdf5',
+                            100: '#d1fae5',
+                            500: '#10b981',
+                            600: '#059669',
+                            700: '#047857',
+                        }
+                    }
+                }
+            }
+        }
+    </script>
+    <style>
+        body {
+            background-color: #f1f5f9;
+            -webkit-tap-highlight-color: transparent;
+        }
+        /* Özel kaydırma çubuğu gizleme */
+        .no-scrollbar::-webkit-scrollbar {
+            display: none;
+        }
+        .no-scrollbar {
+            -ms-overflow-style: none;
+            scrollbar-width: none;
+        }
+        /* Alt çekmece animasyonu */
+        .sheet-enter {
+            transform: translateY(100%);
+            transition: transform 0.3s cubic-bezier(0.32, 0.72, 0, 1);
+        }
+        .sheet-enter-active {
+            transform: translateY(0);
+        }
+    </style>
+</head>
+<body class="text-slate-800 antialiased selection:bg-emerald-500 selection:text-white">
+
+    <!-- Ana Mobil Çerçeve (Masaüstünde ortalanmış telefon görünümü, mobilde tam ekran) -->
+    <div id="app" class="max-w-md mx-auto min-h-screen bg-slate-50 relative shadow-2xl flex flex-col pb-24">
+
+        <!-- Üst Başlık (Header) -->
+        <header class="bg-navy-900 text-white px-5 pt-6 pb-5 rounded-b-3xl shadow-md sticky top-0 z-20">
+            <div class="flex items-center justify-between">
+                <div class="flex items-center gap-3">
+                    <div class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/30 flex items-center justify-center text-emerald-400">
+                        <i class="ph-fill ph-buildings text-2xl"></i>
+                    </div>
+                    <div>
+                        <h1 class="font-bold text-base leading-tight tracking-tight">Hikmet Efendi Apt.</h1>
+                        <p class="text-xs text-slate-300 flex items-center gap-1 mt-0.5">
+                            <i class="ph ph-map-pin text-emerald-400"></i> <span id="header-location">Gerede, Bolu</span> • <span id="header-year-label">2026</span>
+                        </p>
+                    </div>
+                </div>
+            <!-- Yıl Seçici (Dinamik / Çoklu Yıl) -->
+            <div class="mt-3 flex items-center gap-2 bg-navy-950/60 p-1.5 rounded-xl border border-white/10">
+                <div class="relative flex-1 flex items-center">
+                    <i class="ph ph-calendar-blank text-emerald-400 text-base absolute left-3 pointer-events-none"></i>
+                    <select id="year-select" onchange="switchYear(this.value)" class="w-full appearance-none bg-navy-900/90 text-white text-xs font-bold pl-9 pr-8 py-2 rounded-lg border border-white/10 focus:outline-none focus:ring-2 focus:ring-emerald-500 cursor-pointer">
+                        <!-- JS ile doldurulacak -->
+                    </select>
+                    <i class="ph-bold ph-caret-down text-slate-400 text-xs absolute right-3 pointer-events-none"></i>
+                </div>
+                <button onclick="openAddYearModal()" class="bg-emerald-600 hover:bg-emerald-500 active:scale-95 transition text-white text-xs font-bold px-3 py-2 rounded-lg flex items-center gap-1 shrink-0">
+                    <i class="ph-bold ph-plus"></i> Yıl Ekle
+                </button>
+            </div>
+        </header>
+
+        <!-- Dinamik İçerik Alanı -->
+        <main id="main-content" class="flex-1 px-4 pt-4 space-y-4">
+            <!-- JS ile doldurulacak -->
+        </main>
+
+        <!-- Alt Navigasyon Çubuğu -->
+        <nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-white/95 backdrop-blur-md border-t border-slate-200 px-1 py-2 flex items-center justify-around z-30 shadow-[0_-4px_20px_rgba(0,0,0,0.05)]">
+            <button onclick="switchTab('overview')" id="nav-overview" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-emerald-600 transition">
+                <i class="ph-fill ph-chart-pie-slice text-2xl"></i>
+                <span class="text-[10px] font-semibold">Özet</span>
+            </button>
+            <button onclick="switchTab('apartments')" id="nav-apartments" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-slate-400 hover:text-slate-600 transition">
+                <i class="ph ph-door text-2xl"></i>
+                <span class="text-[10px] font-medium">Daireler</span>
+            </button>
+            <button onclick="switchTab('expenses')" id="nav-expenses" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-slate-400 hover:text-slate-600 transition">
+                <i class="ph ph-receipt text-2xl"></i>
+                <span class="text-[10px] font-medium">Giderler</span>
+            </button>
+            <button onclick="switchTab('backup')" id="nav-backup" class="nav-btn flex flex-col items-center gap-1 px-3 py-1.5 rounded-xl text-slate-400 hover:text-slate-600 transition">
+                <i class="ph ph-gear text-2xl"></i>
+                <span class="text-[10px] font-medium">Ayar & Yedek</span>
+            </button>
+        </nav>
+
+    </div>
+
+    <!-- Daire Detay Modalı / Alt Çekmece -->
+    <div id="apt-modal-overlay" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden opacity-0 transition-opacity duration-200" onclick="closeAptModal()"></div>
+    <div id="apt-modal" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-md bg-slate-50 rounded-t-3xl z-50 max-h-[90vh] flex flex-col shadow-2xl hidden transform translate-y-full transition-transform duration-300">
+        <!-- Modal Header -->
+        <div class="bg-white px-5 py-4 rounded-t-3xl border-b border-slate-100 flex items-center justify-between sticky top-0">
+            <div id="apt-modal-title">
+                <!-- JS dolduracak -->
+            </div>
+            <button onclick="closeAptModal()" class="w-9 h-9 rounded-full bg-slate-100 hover:bg-slate-200 flex items-center justify-center text-slate-600 transition">
+                <i class="ph-bold ph-x text-lg"></i>
+            </button>
+        </div>
+        <!-- Modal Body -->
+        <div id="apt-modal-body" class="p-4 overflow-y-auto flex-1 space-y-3 pb-8">
+            <!-- JS dolduracak -->
+        </div>
+    </div>
+
+    <!-- Hızlı Tahsilat Modalı -->
+    <div id="quickpay-overlay" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden" onclick="closeQuickPayModal()"></div>
+    <div id="quickpay-modal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-sm bg-white rounded-3xl z-50 p-5 shadow-2xl hidden">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
+                <i class="ph-fill ph-money text-emerald-600"></i> Hızlı Tahsilat Girişi
+            </h3>
+            <button onclick="closeQuickPayModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                <i class="ph-bold ph-x"></i>
+            </button>
+        </div>
+        <div class="space-y-3.5">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Daire Seçin</label>
+                <select id="qp-apt" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ay Seçin</label>
+                <select id="qp-month" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500"></select>
+            </div>
+            <div class="grid grid-cols-2 gap-3">
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Tutar (TL)</label>
+                    <input type="number" id="qp-amount" value="400" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+                <div>
+                    <label class="block text-xs font-semibold text-slate-600 mb-1">Ödeme Tarihi</label>
+                    <input type="date" id="qp-date" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                </div>
+            </div>
+            <button onclick="saveQuickPay()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold py-3 rounded-xl shadow-md transition mt-2">
+                Ödemeyi Kaydet
+            </button>
+        </div>
+    </div>
+
+    <!-- Yeni Daire / İsim Ekleme Modalı -->
+    <div id="addapt-overlay" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden" onclick="closeAddAptModal()"></div>
+    <div id="addapt-modal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-sm bg-white rounded-3xl z-50 p-5 shadow-2xl hidden">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
+                <i class="ph-fill ph-user-plus text-emerald-600"></i> Yeni Daire / İsim Ekle
+            </h3>
+            <button onclick="closeAddAptModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                <i class="ph-bold ph-x"></i>
+            </button>
+        </div>
+        <div class="space-y-3.5">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Daire No</label>
+                <input type="number" id="new-apt-no" placeholder="Örn: 11" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Ad Soyad</label>
+                <input type="text" id="new-apt-name" placeholder="Örn: Ahmet YILMAZ" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <label class="flex items-center justify-between bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 cursor-pointer">
+                <span class="text-xs font-semibold text-slate-700">Yönetici Muafiyeti (Aidat Dışı)</span>
+                <input type="checkbox" id="new-apt-exempt" class="w-4 h-4 accent-emerald-600 rounded">
+            </label>
+            <button onclick="saveNewApt()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold py-3 rounded-xl shadow-md transition mt-2">
+                Listeye Ekle
+    <!-- Yeni Yıl Ekleme Modalı -->
+    <div id="addyear-overlay" class="fixed inset-0 bg-navy-950/60 backdrop-blur-sm z-40 hidden" onclick="closeAddYearModal()"></div>
+    <div id="addyear-modal" class="fixed top-1/2 left-1/2 -translate-x-1/2 -translate-y-1/2 w-[92%] max-w-sm bg-white rounded-3xl z-50 p-5 shadow-2xl hidden">
+        <div class="flex items-center justify-between mb-4">
+            <h3 class="font-bold text-navy-900 text-lg flex items-center gap-2">
+                <i class="ph-fill ph-calendar-plus text-emerald-600"></i> Yeni Yıl Ekle
+            </h3>
+            <button onclick="closeAddYearModal()" class="w-8 h-8 rounded-full bg-slate-100 flex items-center justify-center text-slate-500">
+                <i class="ph-bold ph-x"></i>
+            </button>
+        </div>
+        <div class="space-y-3.5">
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Yıl</label>
+                <input type="number" id="new-year-input" placeholder="Örn: 2028" min="2020" max="2100" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <div>
+                <label class="block text-xs font-semibold text-slate-600 mb-1">Aylık Aidat Tutarı (TL)</label>
+                <input type="number" id="new-year-fee" placeholder="Örn: 600" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+            </div>
+            <button onclick="saveNewYear()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold py-3 rounded-xl shadow-md transition mt-2">
+                Yılı Oluştur ve Seç
+            </button>
+        </div>
+    </div>
+
+    <!-- Bildirim (Toast) -->
+    <div id="toast" class="fixed top-5 left-1/2 -translate-x-1/2 bg-navy-900 text-white text-xs font-medium px-4 py-2.5 rounded-full shadow-lg z-[60] flex items-center gap-2 opacity-0 pointer-events-none transition-opacity duration-300">
+        <i class="ph-fill ph-check-circle text-emerald-400 text-base"></i>
+        <span id="toast-msg">İşlem başarılı</span>
+    </div>
+
+    <script>
+        // --- SABİTLER VE VARSAYILAN VERİLER ---
+        const STORAGE_KEY = 'hikmet_efendi_apt_multi_v2';
+        const LEGACY_STORAGE_KEY = 'hikmet_efendi_apt_2026_v1';
+        const MONTHS = ['Ocak', 'Şubat', 'Mart', 'Nisan', 'Mayıs', 'Haziran', 'Temmuz', 'Ağustos', 'Eylül', 'Ekim', 'Kasım', 'Aralık'];
+        const EXPENSE_CATEGORIES = ['Elektrik', 'Su', 'Doğalgaz', 'Temizlik', 'Asansör', 'Bakım / Onarım', 'Diğer'];
+        const EXTRA_INCOME_CATEGORIES = ['Ek Toplanan / Demirbaş', 'Onarım Katkısı', 'Kira / Ortak Alan', 'Faiz / Nemalandırma', 'Diğer'];
+        // 2026 için ön yüklü daireler
+        const DEFAULT_APARTMENTS_2026 = Array.from({ length: 10 }, (_, i) => ({
+            id: i + 1, no: i + 1,
+            name: i === 6 ? 'Daire 7 (Yönetici)' : `Daire ${i + 1}`,
+            exempt: i === 6,
+            payments: Array.from({ length: 12 }, () => ({ amount: 0, date: '' }))
+        }));
+
+        function createEmptyApartmentsFrom(baseApts) {
+            return baseApts.map(a => ({
+                id: a.id,
+                no: a.no,
+                name: a.name,
+                exempt: a.exempt,
+                payments: Array.from({ length: 12 }, () => ({ amount: 0, date: '' }))
+            }));
+        }
+
+        const DEFAULT_DATA = {
+            apartmentName: 'Hikmet Efendi Apartmanı',
+            location: 'Gerede, Bolu',
+            selectedYear: 2026,
+            years: {
+                2026: {
+                    monthlyFee: 400,
+                    apartments: JSON.parse(JSON.stringify(DEFAULT_APARTMENTS_2026)),
+                    expenses: [],
+                    extraIncomes: []
+                },
+                2027: {
+                    monthlyFee: 500,
+                    apartments: createEmptyApartmentsFrom(DEFAULT_APARTMENTS_2026),
+                    expenses: [],
+                    extraIncomes: []
+                }
+            }
+        };
+
+        // --- UYGULAMA DURUMU ---
+        let store = loadData();
+        let currentYear = store.selectedYear || 2026;
+        let appData = getYearData(currentYear);
+        let currentTab = 'overview';
+        let currentFilter = 'all'; // 'all', 'paid', 'pending', 'full'
+        let activeAptId = null;
+
+        function getYearData(year) {
+            if (!store.years[year]) {
+                store.years[year] = {
+                    monthlyFee: year === 2027 ? 500 : 400,
+                    apartments: createEmptyApartmentsFrom(DEFAULT_APARTMENTS_2026),
+                    expenses: [],
+                    extraIncomes: []
+                };
+            }
+            if (!Array.isArray(store.years[year].expenses)) {
+                store.years[year].expenses = [];
+            }
+            if (!Array.isArray(store.years[year].extraIncomes)) {
+                store.years[year].extraIncomes = [];
+            }
+            return store.years[year];
+        }
+
+        function loadData() {
+            try {
+                const rawV2 = localStorage.getItem(STORAGE_KEY);
+                if (rawV2) {
+                    const parsed = JSON.parse(rawV2);
+                    if (parsed && parsed.years) return parsed;
+                }
+                // Eski v1 (sadece 2026) verisi varsa yeni yapıya taşı
+                const rawV1 = localStorage.getItem(LEGACY_STORAGE_KEY);
+                if (rawV1) {
+                    const legacy = JSON.parse(rawV1);
+                    if (legacy && Array.isArray(legacy.apartments)) {
+                        const migrated = JSON.parse(JSON.stringify(DEFAULT_DATA));
+                        migrated.years[2026].monthlyFee = legacy.monthlyFee || 400;
+                        migrated.years[2026].apartments = legacy.apartments;
+                        migrated.years[2027].apartments = createEmptyApartmentsFrom(legacy.apartments);
+                        return migrated;
+                    }
+                }
+            } catch (e) {
+                console.error('Veri okuma hatası:', e);
+            }
+            return JSON.parse(JSON.stringify(DEFAULT_DATA));
+        }
+
+        function saveData() {
+            try {
+                store.selectedYear = currentYear;
+                localStorage.setItem(STORAGE_KEY, JSON.stringify(store));
+            } catch (e) {
+                showToast('Kaydetme hatası oluştu');
+            }
+        }
+
+        function switchYear(year) {
+            currentYear = Number(year);
+            appData = getYearData(currentYear);
+            store.selectedYear = currentYear;
+            saveData();
+            updateYearUI();
+            render();
+            showToast(`${currentYear} yılı seçildi`);
+        }
+
+        function updateYearUI() {
+            const label = document.getElementById('header-year-label');
+            if (label) label.textContent = currentYear;
+            const select = document.getElementById('year-select');
+            if (select) {
+                const yearSet = new Set(Object.keys(store.years).map(Number));
+                for (let y = 2026; y <= 2050; y++) {
+                    yearSet.add(y);
+                }
+                const years = Array.from(yearSet).sort((a, b) => a - b);
+                select.innerHTML = years.map(y => `<option value="${y}" ${y === currentYear ? 'selected' : ''}>${y} Yılı</option>`).join('');
+            }
+        }
+
+        function openAddYearModal() {
+            const years = Object.keys(store.years).map(Number).sort((a, b) => a - b);
+            const nextYear = (years.length > 0 ? Math.max(...years) : new Date().getFullYear()) + 1;
+            document.getElementById('new-year-input').value = nextYear;
+            document.getElementById('new-year-fee').value = appData.monthlyFee || 500;
+            document.getElementById('addyear-overlay').classList.remove('hidden');
+            document.getElementById('addyear-modal').classList.remove('hidden');
+        }
+
+        function closeAddYearModal() {
+            document.getElementById('addyear-overlay').classList.add('hidden');
+            document.getElementById('addyear-modal').classList.add('hidden');
+        }
+
+        function saveNewYear() {
+            const year = Number(document.getElementById('new-year-input').value);
+            const fee = Number(document.getElementById('new-year-fee').value) || appData.monthlyFee || 400;
+            if (!year || year < 2000 || year > 2100) {
+                showToast('Lütfen geçerli bir yıl girin');
+                return;
+            }
+            if (!store.years[year]) {
+                store.years[year] = {
+                    monthlyFee: fee,
+                    apartments: createEmptyApartmentsFrom(appData.apartments),
+                    expenses: [],
+                    extraIncomes: []
+                };
+            }
+            closeAddYearModal();
+            switchYear(year);
+            showToast(`${year} yılı oluşturuldu`);
+        }
+
+        // --- YARDIMCI FONKSİYONLAR ---
+        function formatTL(val) {
+            const num = Number(val) || 0;
+            const hasDecimals = Math.abs(num % 1) > 0.001;
+            return new Intl.NumberFormat('tr-TR', {
+                minimumFractionDigits: hasDecimals ? 2 : 0,
+                maximumFractionDigits: 2
+            }).format(num) + ' ₺';
+        }
+
+        function getTodayISO() {
+            const d = new Date();
+            const tzOffset = d.getTimezoneOffset() * 60000;
+            return new Date(d.getTime() - tzOffset).toISOString().split('T')[0];
+        }
+
+        function formatDateTR(isoStr) {
+            if (!isoStr) return '';
+            if (!/^\d{4}-\d{2}-\d{2}$/.test(isoStr)) return isoStr;
+            const [y, m, d] = isoStr.split('-');
+            const dt = new Date(Number(y), Number(m) - 1, Number(d));
+            return dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+        }
+
+        function getAptStats(apt) {
+            const paid = apt.payments.reduce((sum, p) => sum + (Number(p.amount) || 0), 0);
+            const annualTarget = apt.exempt ? 0 : appData.monthlyFee * 12;
+            const remaining = Math.max(0, annualTarget - paid);
+            const paidMonthsCount = apt.payments.filter(p => Number(p.amount) >= appData.monthlyFee).length;
+            const partialMonthsCount = apt.payments.filter(p => Number(p.amount) > 0 && Number(p.amount) < appData.monthlyFee).length;
+            return { paid, annualTarget, remaining, paidMonthsCount, partialMonthsCount };
+        }
+
+        function getGlobalStats() {
+            let totalPaid = 0;
+            let totalTarget = 0;
+            let fullyPaidCount = 0;
+            let pendingCount = 0;
+
+            appData.apartments.forEach(apt => {
+                const s = getAptStats(apt);
+                totalPaid += s.paid;
+                totalTarget += s.annualTarget;
+                if (!apt.exempt) {
+                    if (s.remaining === 0) fullyPaidCount++;
+                    else pendingCount++;
+                }
+            });
+
+            const totalExpenses = (appData.expenses || []).reduce((sum, ex) => sum + (Number(ex.amount) || 0), 0);
+            const totalExtraIncome = (appData.extraIncomes || []).reduce((sum, inc) => sum + (Number(inc.amount) || 0), 0);
+            const netBalance = (totalPaid + totalExtraIncome) - totalExpenses;
+            const totalRemaining = Math.max(0, totalTarget - totalPaid);
+            const percent = totalTarget > 0 ? Math.min(100, Math.round((totalPaid / totalTarget) * 1000) / 10) : 0;
+            return { totalPaid, totalTarget, totalRemaining, totalExpenses, totalExtraIncome, netBalance, percent, fullyPaidCount, pendingCount };
+        }
+
+        function showToast(msg) {
+            const toast = document.getElementById('toast');
+            document.getElementById('toast-msg').textContent = msg;
+            toast.classList.remove('opacity-0');
+            setTimeout(() => toast.classList.add('opacity-0'), 2400);
+        }
+
+        // --- SEKME GEÇİŞLERİ ---
+        function switchTab(tab) {
+            currentTab = tab;
+            document.querySelectorAll('.nav-btn').forEach(btn => {
+                btn.classList.remove('text-emerald-600');
+                btn.classList.add('text-slate-400');
+                const icon = btn.querySelector('i');
+                icon.className = icon.className.replace('ph-fill', 'ph');
+                btn.querySelector('span').classList.replace('font-semibold', 'font-medium');
+            });
+
+            const activeBtn = document.getElementById('nav-' + tab);
+            activeBtn.classList.remove('text-slate-400');
+            activeBtn.classList.add('text-emerald-600');
+            const activeIcon = activeBtn.querySelector('i');
+            activeIcon.className = activeIcon.className.replace('ph ', 'ph-fill ');
+            activeBtn.querySelector('span').classList.replace('font-medium', 'font-semibold');
+
+            render();
+            window.scrollTo({ top: 0, behavior: 'smooth' });
+        }
+
+        function applyAptName() {
+            document.querySelector('header h1').textContent = store.apartmentName;
+            document.getElementById('header-location').textContent = store.location;
+            document.title = `${store.apartmentName} - ${currentYear} Aidat Takip`;
+        }
+
+        function dosyaAdi() {
+            return store.apartmentName.trim().replace(/[\\/:*?"<>|\s]+/g, '_');
+        }
+
+        function saveAptName() {
+            const ad = document.getElementById('apt-adi').value.trim();
+            if (!ad) { showToast('Apartman adı boş olamaz'); return; }
+            store.apartmentName = ad;
+            store.location = document.getElementById('apt-konum').value.trim() || store.location;
+            saveData();
+            render();
+            showToast('Bilgiler güncellendi');
+        }
+
+        // --- ANA RENDER ---
+        function render() {
+            if (!store.apartmentName) store.apartmentName = 'Hikmet Efendi Apartmanı';
+            if (!store.location) store.location = 'Gerede, Bolu';
+            applyAptName();
+            updateYearUI();
+            const main = document.getElementById('main-content');
+            if (currentTab === 'overview') {
+                main.innerHTML = renderOverview();
+            } else if (currentTab === 'apartments') {
+                main.innerHTML = renderApartments();
+            } else if (currentTab === 'expenses') {
+                main.innerHTML = renderExpenses();
+            } else {
+                main.innerHTML = renderBackup();
+            }
+        }
+
+        // 1. ÖZET / ANA SAYFA
+        function renderOverview() {
+            const stats = getGlobalStats();
+            const activeCount = appData.apartments.filter(a => !a.exempt).length;
+            const paidAnyCount = appData.apartments.filter(a => !a.exempt && getAptStats(a).paid > 0).length;
+
+            let filtered = appData.apartments.filter(apt => {
+                const s = getAptStats(apt);
+                if (currentFilter === 'paid') return !apt.exempt && s.paid > 0;
+                if (currentFilter === 'pending') return !apt.exempt && s.remaining > 0;
+                if (currentFilter === 'full') return !apt.exempt && s.remaining === 0;
+                return true;
+            });
+
+            const cardsHtml = filtered.map(apt => buildAptCard(apt)).join('');
+
+            const filterChipClass = (key) =>
+                currentFilter === key
+                    ? 'bg-indigo-600 text-white border-indigo-600 shadow-sm'
+                    : 'bg-white text-slate-600 border-slate-200 hover:bg-slate-50';
+
+            return `
+                <!-- Finansal Özet Kartı -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100">
+                    <div class="flex items-center justify-between mb-2">
+                        <span class="text-xs font-semibold uppercase tracking-wider text-slate-400">${currentYear} Tahsilat Durumu</span>
+                        <span class="text-xs font-bold px-2.5 py-1 rounded-full bg-emerald-50 text-emerald-700">%${stats.percent} Tamamlandı</span>
+                    </div>
+                    <div class="flex items-baseline justify-between mb-3">
+                        <div class="text-3xl font-extrabold text-navy-900 tracking-tight">${formatTL(stats.totalPaid)}</div>
+                        <button onclick="switchTab('backup')" class="text-[11px] font-semibold text-slate-500 bg-slate-100 hover:bg-slate-200 px-2.5 py-1 rounded-lg transition">
+                            Aylık: ${formatTL(appData.monthlyFee)} ✎
+                        </button>
+                    </div>
+                    
+                    <!-- İlerleme Çubuğu -->
+                    <div class="w-full h-3 bg-slate-100 rounded-full overflow-hidden mb-4">
+                        <div class="h-full bg-gradient-to-r from-emerald-500 to-teal-500 rounded-full transition-all duration-500" style="width: ${stats.percent}%"></div>
+                    </div>
+
+                    <div class="grid grid-cols-2 gap-2.5 pt-2 border-t border-slate-100">
+                        <div class="bg-rose-50/70 rounded-2xl p-3">
+                            <p class="text-[11px] font-medium text-rose-600 flex items-center gap-1">
+                                <i class="ph-fill ph-clock-countdown"></i> Kalan Alacak
+                            </p>
+                            <p class="text-base font-bold text-rose-700 mt-0.5">${formatTL(stats.totalRemaining)}</p>
+                        </div>
+                        <div class="bg-slate-50 rounded-2xl p-3">
+                            <p class="text-[11px] font-medium text-slate-500 flex items-center gap-1">
+                                <i class="ph-fill ph-target"></i> Yıllık Hedef
+                            </p>
+                            <p class="text-base font-bold text-navy-900 mt-0.5">${formatTL(stats.totalTarget)}</p>
+                        </div>
+                        <div onclick="switchTab('expenses')" class="bg-amber-50/70 rounded-2xl p-3 cursor-pointer hover:bg-amber-50 transition">
+                            <p class="text-[11px] font-medium text-amber-700 flex items-center gap-1">
+                                <i class="ph-fill ph-receipt"></i> Toplam Gider
+                            </p>
+                            <p class="text-base font-bold text-amber-800 mt-0.5">${formatTL(stats.totalExpenses)}</p>
+                        </div>
+                        <div class="bg-emerald-50/70 rounded-2xl p-3">
+                            <p class="text-[11px] font-medium text-emerald-700 flex items-center gap-1">
+                                <i class="ph-fill ph-wallet"></i> Net Kasa
+                            </p>
+                            <p class="text-base font-bold ${stats.netBalance < 0 ? 'text-rose-700' : 'text-emerald-800'} mt-0.5">${formatTL(stats.netBalance)}</p>
+                        </div>
+                        ${stats.totalExtraIncome > 0 ? `
+                        <div onclick="switchTab('expenses')" class="col-span-2 bg-teal-50/80 border border-teal-100 rounded-2xl px-3 py-2 flex items-center justify-between cursor-pointer hover:bg-teal-50 transition">
+                            <p class="text-[11px] font-semibold text-teal-700 flex items-center gap-1.5">
+                                <i class="ph-fill ph-plus-circle text-teal-600"></i> Ek Gelirler (Olağan Dışı Toplanan)
+                            </p>
+                            <p class="text-sm font-extrabold text-teal-800">+${formatTL(stats.totalExtraIncome)}</p>
+                        </div>
+                        ` : ''}
+                    </div>
+                </div>
+
+                <!-- Filtre Sekmeleri (Taşmayan 2x2 / Duyarlı Grid) -->
+                <div class="grid grid-cols-2 sm:grid-cols-4 gap-1.5 w-full">
+                    <button onclick="setFilter('all')" class="px-2.5 py-2 rounded-full text-[11px] font-semibold border transition text-center truncate ${filterChipClass('all')}">
+                        Tümü (${appData.apartments.length})
+                    </button>
+                    <button onclick="setFilter('pending')" class="px-2.5 py-2 rounded-full text-[11px] font-semibold border transition text-center truncate ${filterChipClass('pending')}">
+                        Bekleyen (${stats.pendingCount})
+                    </button>
+                    <button onclick="setFilter('full')" class="px-2.5 py-2 rounded-full text-[11px] font-semibold border transition text-center truncate ${filterChipClass('full')}">
+                        Tamamlandı (${stats.fullyPaidCount})
+                    </button>
+                    <button onclick="setFilter('paid')" class="px-2.5 py-2 rounded-full text-[11px] font-semibold border transition text-center truncate ${filterChipClass('paid')}">
+                        Ödeyen (${paidAnyCount}/${activeCount})
+                    </button>
+                </div>
+
+                <!-- Daire Kartları -->
+                <div class="space-y-2.5">
+                    ${cardsHtml || '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Bu filtreye uygun daire bulunamadı.</div>'}
+                </div>
+            `;
+        }
+
+        function setFilter(filter) {
+            currentFilter = filter;
+            render();
+        }
+
+        function buildAptCard(apt) {
+            const s = getAptStats(apt);
+            const pct = s.annualTarget > 0 ? Math.min(100, Math.round((s.paid / s.annualTarget) * 100)) : 100;
+            let badgeHtml = '';
+            if (apt.exempt) {
+                badgeHtml = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-indigo-50 text-indigo-700">Yönetici Muaf</span>';
+            } else if (s.remaining === 0) {
+                badgeHtml = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-emerald-50 text-emerald-700">✓ Tamamlandı</span>';
+            } else if (s.paid > 0) {
+                badgeHtml = `<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-amber-50 text-amber-700">${s.paidMonthsCount}/12 Ay</span>`;
+            } else {
+                badgeHtml = '<span class="text-[10px] font-bold px-2 py-0.5 rounded-full bg-rose-50 text-rose-700">Ödeme Bekliyor</span>';
+            }
+
+            return `
+                <div onclick="openAptModal(${apt.id})" class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm active:scale-[0.99] transition cursor-pointer">
+                    <div class="flex items-center justify-between gap-2 mb-2">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-slate-100 text-navy-900 font-extrabold text-sm flex items-center justify-center shrink-0">
+                                ${apt.no}
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-navy-900 text-sm truncate">${apt.name}</h4>
+                                <div class="mt-0.5">${badgeHtml}</div>
+                            </div>
+                        </div>
+                        <div class="text-right shrink-0">
+                            <p class="font-extrabold text-sm ${apt.exempt ? 'text-indigo-600' : 'text-emerald-600'}">${apt.exempt ? 'Muaf' : formatTL(s.paid)}</p>
+                            <p class="text-[11px] font-medium ${s.remaining > 0 ? 'text-rose-500' : 'text-slate-400'}">
+                                ${apt.exempt ? '-' : (s.remaining > 0 ? 'Kalan: ' + formatTL(s.remaining) : 'Borcu yok')}
+                            </p>
+                        </div>
+                    </div>
+                    ${apt.exempt ? '' : `
+                    <div class="w-full h-1.5 bg-slate-100 rounded-full overflow-hidden">
+                        <div class="h-full ${s.remaining === 0 ? 'bg-emerald-500' : 'bg-amber-400'} rounded-full transition-all" style="width: ${pct}%"></div>
+                    </div>
+                    `}
+                </div>
+            `;
+        }
+
+        // 2. DAİRELER SEKMESİ
+        function renderApartments() {
+            const cardsHtml = appData.apartments.map(apt => buildAptCard(apt)).join('');
+            return `
+                <div class="flex items-center justify-between px-1">
+                    <div>
+                        <h2 class="font-bold text-navy-900 text-sm">Tüm Daireler (${appData.apartments.length})</h2>
+                        <span class="text-[11px] text-slate-400">${currentYear} Yılı</span>
+                    </div>
+                    <button onclick="openAddAptModal()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-95 text-white text-xs font-semibold px-3 py-2 rounded-xl flex items-center gap-1.5 shadow-sm transition">
+                        <i class="ph-bold ph-plus"></i> İsim Ekle
+                    </button>
+                </div>
+                <div class="space-y-2.5">
+                    ${cardsHtml || '<div class="bg-white rounded-2xl p-6 text-center text-xs text-slate-400 border border-slate-100">Henüz daire kaydı bulunmuyor.</div>'}
+                </div>
+            `;
+        }
+
+        // --- DAİRE EKLEME, DÜZENLEME & SİLME ---
+        function openAddAptModal() {
+            const nextNo = appData.apartments.length > 0
+                ? Math.max(...appData.apartments.map(a => Number(a.no) || 0)) + 1
+                : 1;
+            document.getElementById('new-apt-no').value = nextNo;
+            document.getElementById('new-apt-name').value = '';
+            document.getElementById('new-apt-exempt').checked = false;
+            document.getElementById('addapt-overlay').classList.remove('hidden');
+            document.getElementById('addapt-modal').classList.remove('hidden');
+        }
+
+        function closeAddAptModal() {
+            document.getElementById('addapt-overlay').classList.add('hidden');
+            document.getElementById('addapt-modal').classList.add('hidden');
+        }
+
+        function saveNewApt() {
+            const no = Number(document.getElementById('new-apt-no').value) || 0;
+            const name = (document.getElementById('new-apt-name').value || '').trim();
+            const exempt = document.getElementById('new-apt-exempt').checked;
+
+            if (!name || no <= 0) {
+                showToast('Lütfen daire no ve ad soyad girin');
+                return;
+            }
+
+            const newApt = {
+                id: Date.now(),
+                no,
+                name,
+                exempt,
+                payments: Array.from({ length: 12 }, () => ({ amount: 0, date: '' }))
+            };
+            appData.apartments.push(newApt);
+            appData.apartments.sort((a, b) => a.no - b.no);
+            saveData();
+            closeAddAptModal();
+            render();
+            showToast(`Daire ${no} - ${name} eklendi`);
+        }
+
+        function updateAptInfo(aptId) {
+            const apt = appData.apartments.find(a => a.id === aptId);
+            if (!apt) return;
+            const no = Number(document.getElementById('edit-apt-no').value) || apt.no;
+            const name = (document.getElementById('edit-apt-name').value || '').trim();
+            if (!name) {
+                showToast('Ad soyad boş bırakılamaz');
+                return;
+            }
+            apt.no = no;
+            apt.name = name;
+            appData.apartments.sort((a, b) => a.no - b.no);
+            saveData();
+            renderAptModalContent();
+            render();
+            showToast('Daire bilgileri güncellendi');
+        }
+
+        function deleteApt(aptId) {
+            const apt = appData.apartments.find(a => a.id === aptId);
+            if (!apt) return;
+            appData.apartments = appData.apartments.filter(a => a.id !== aptId);
+            saveData();
+            closeAptModal();
+            render();
+            showToast(`Daire ${apt.no} (${apt.name}) çıkarıldı`);
+        }
+        // 3. GİDERLER VE EK GELİRLER SEKMESİ
+        function renderExpenses() {
+            const stats = getGlobalStats();
+            const expenses = appData.expenses || [];
+            const extraIncomes = appData.extraIncomes || [];
+            const listHtml = expenses.length === 0
+                ? `<div class="bg-white rounded-2xl p-6 text-center text-slate-400 text-xs border border-slate-100">
+                    <i class="ph ph-receipt text-3xl mb-1 block text-slate-300"></i>
+                    ${currentYear} yılı için henüz gider kaydı eklenmedi.
+                   </div>`
+                : expenses.map(ex => `
+                    <div class="bg-white rounded-2xl p-3.5 border border-slate-100 shadow-sm flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center shrink-0">
+                                <i class="ph-fill ph-receipt text-xl"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-navy-900 text-sm truncate">${ex.title}</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${ex.category} • ${ex.date || '-'}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="font-extrabold text-rose-600 text-sm">-${formatTL(ex.amount)}</span>
+                            <button onclick="deleteExpense(${ex.id})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-400 flex items-center justify-center transition" title="Sil">
+                                <i class="ph-bold ph-trash text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+            const extraListHtml = extraIncomes.length === 0
+                ? `<div class="bg-white rounded-2xl p-4 text-center text-slate-400 text-xs border border-slate-100">
+                    ${currentYear} yılı için henüz ek gelir kaydı yok.
+                   </div>`
+                : extraIncomes.map(inc => `
+                    <div class="bg-white rounded-2xl p-3.5 border border-emerald-100 shadow-sm flex items-center justify-between gap-3">
+                        <div class="flex items-center gap-3 min-w-0">
+                            <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center shrink-0">
+                                <i class="ph-fill ph-trend-up text-xl"></i>
+                            </div>
+                            <div class="min-w-0">
+                                <h4 class="font-bold text-navy-900 text-sm truncate">${inc.title}</h4>
+                                <p class="text-[11px] text-slate-500 mt-0.5">${inc.category} • ${inc.date || '-'}</p>
+                            </div>
+                        </div>
+                        <div class="flex items-center gap-2.5 shrink-0">
+                            <span class="font-extrabold text-emerald-600 text-sm">+${formatTL(inc.amount)}</span>
+                            <button onclick="deleteExtraIncome(${inc.id})" class="w-8 h-8 rounded-lg bg-slate-100 hover:bg-rose-50 hover:text-rose-600 text-slate-400 flex items-center justify-center transition" title="Sil">
+                                <i class="ph-bold ph-trash text-sm"></i>
+                            </button>
+                        </div>
+                    </div>
+                `).join('');
+
+            return `
+                <!-- Gider & Ek Gelir Özet Kartı -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 grid grid-cols-3 gap-2 text-center">
+                    <div>
+                        <p class="text-[10px] font-semibold text-teal-600 uppercase tracking-wider">Ek Gelir</p>
+                        <p class="text-sm font-extrabold text-teal-700 mt-1">+${formatTL(stats.totalExtraIncome)}</p>
+                    </div>
+                    <div class="border-x border-slate-100">
+                        <p class="text-[10px] font-semibold text-rose-500 uppercase tracking-wider">Gider</p>
+                        <p class="text-sm font-extrabold text-rose-600 mt-1">-${formatTL(stats.totalExpenses)}</p>
+                    </div>
+                    <div>
+                        <p class="text-[10px] font-semibold text-slate-400 uppercase tracking-wider">Net Kasa</p>
+                        <p class="text-sm font-extrabold ${stats.netBalance < 0 ? 'text-rose-600' : 'text-emerald-600'} mt-1">${formatTL(stats.netBalance)}</p>
+                    </div>
+                </div>
+
+                <!-- Ek Gelir Ekleme Formu -->
+                <div class="bg-emerald-50/50 rounded-3xl p-4 shadow-sm border border-emerald-100 space-y-3">
+                    <h3 class="font-bold text-emerald-900 text-sm flex items-center gap-1.5">
+                        <i class="ph-fill ph-plus-circle text-emerald-600 text-lg"></i> Ek Gelir Ekle (${currentYear})
+                    </h3>
+                    <input type="text" id="inc-title" placeholder="Açıklama (örn: Çatı onarımı ek toplama)" class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <select id="inc-category" class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            ${EXTRA_INCOME_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+                        </select>
+                        <input type="number" id="inc-amount" placeholder="Tutar (TL)" class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <input type="date" id="inc-date" value="${getTodayISO()}" class="w-full bg-white border border-emerald-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="addExtraIncome()" class="w-full bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-xs py-2.5 rounded-xl transition">
+                            Ek Geliri Kaydet
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Kayıtlı Ek Gelirler -->
+                <div class="space-y-2.5">
+                    <h3 class="font-bold text-emerald-800 text-xs uppercase tracking-wider px-1">Kayıtlı Ek Gelirler (${extraIncomes.length})</h3>
+                    ${extraListHtml}
+                </div>
+
+                <!-- Yeni Gider Ekleme Formu -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-3">
+                    <h3 class="font-bold text-navy-900 text-sm flex items-center gap-1.5">
+                        <i class="ph-fill ph-plus-circle text-emerald-600 text-lg"></i> Yeni Gider Ekle (${currentYear})
+                    </h3>
+                    <input type="text" id="ex-title" placeholder="Açıklama (örn: Merdiven elektriği)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <select id="ex-category" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-medium focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                            ${EXPENSE_CATEGORIES.map(c => `<option value="${c}">${c}</option>`).join('')}
+                        </select>
+                        <input type="number" id="ex-amount" placeholder="Tutar (TL)" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                    </div>
+                    <div class="grid grid-cols-2 gap-2.5">
+                        <input type="date" id="ex-date" value="${getTodayISO()}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="addExpense()" class="w-full bg-navy-900 hover:bg-navy-800 active:scale-[0.98] text-white font-semibold text-xs py-2.5 rounded-xl transition">
+                            Gideri Kaydet
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Banka Excel / CSV Yükleme -->
+                <div class="bg-white rounded-3xl p-4 shadow-sm border border-slate-100 space-y-2.5">
+                    <div class="flex items-center justify-between">
+                        <h3 class="font-bold text-navy-900 text-sm flex items-center gap-1.5">
+                            <i class="ph-fill ph-file-xls text-emerald-600 text-lg"></i> Banka Excel / CSV Yükle
+                        </h3>
+                        <button onclick="exportExpensesCSV()" class="text-[11px] font-semibold text-indigo-600 hover:text-indigo-700">
+                            CSV İndir
+                        </button>
+                    </div>
+                    <p class="text-[11px] text-slate-500 leading-relaxed">
+                        Bankadan indirdiğiniz <strong>.xlsx, .xls veya .csv</strong> hesap hareketleri tablosunu seçerek giderleri topluca ekleyebilir veya CSV formatı bozulmadan dışa aktarabilirsiniz.
+                    </p>
+                    <label class="w-full bg-emerald-50 hover:bg-emerald-100 border border-emerald-200 text-emerald-700 font-semibold text-xs py-2.5 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition">
+                        <i class="ph-bold ph-upload-simple text-sm"></i> Excel veya CSV Dosyası Seç
+                        <input type="file" accept=".csv,.xlsx,.xls" class="hidden" onchange="importExpensesFile(event)">
+                    </label>
+                </div>
+
+                <!-- Gider Listesi -->
+                <div class="space-y-2.5">
+                    <h3 class="font-bold text-navy-900 text-xs uppercase tracking-wider px-1">Kayıtlı Giderler (${expenses.length})</h3>
+                    ${listHtml}
+                </div>
+            `;
+        }
+
+        function addExpense() {
+            const title = (document.getElementById('ex-title').value || '').trim();
+            const category = document.getElementById('ex-category').value;
+            const amount = Number(document.getElementById('ex-amount').value) || 0;
+            const rawDate = (document.getElementById('ex-date').value || '').trim();
+            const date = formatDateTR(rawDate || getTodayISO());
+
+            if (!title || amount <= 0) {
+                showToast('Lütfen açıklama ve geçerli tutar girin');
+                return;
+            }
+            appData.expenses.unshift({
+                id: Date.now(),
+                title,
+                category,
+                amount,
+                date
+            });
+            saveData();
+            render();
+            showToast('Gider kaydedildi');
+        }
+
+        function deleteExpense(id) {
+            appData.expenses = appData.expenses.filter(ex => ex.id !== id);
+            saveData();
+            render();
+            showToast('Gider silindi');
+        }
+
+        function addExtraIncome() {
+            const title = (document.getElementById('inc-title').value || '').trim();
+            const category = document.getElementById('inc-category').value;
+            const amount = Number(document.getElementById('inc-amount').value) || 0;
+            const rawDate = (document.getElementById('inc-date').value || '').trim();
+            const date = formatDateTR(rawDate || getTodayISO());
+
+            if (!title || amount <= 0) {
+                showToast('Lütfen açıklama ve geçerli tutar girin');
+                return;
+            }
+            if (!Array.isArray(appData.extraIncomes)) appData.extraIncomes = [];
+            appData.extraIncomes.unshift({
+                id: Date.now(),
+                title,
+                category,
+                amount,
+                date
+            });
+            saveData();
+            render();
+            showToast('Ek gelir kaydedildi');
+        }
+
+        function deleteExtraIncome(id) {
+            appData.extraIncomes = (appData.extraIncomes || []).filter(inc => inc.id !== id);
+            saveData();
+            render();
+            showToast('Ek gelir silindi');
+        }
+
+        function parseTRNumber(val) {
+            if (typeof val === 'number') return val;
+            let s = String(val ?? '').trim().replace(/[^\d,.-]/g, '');
+            if (!s) return NaN;
+            if (s.includes('.') && s.includes(',')) {
+                s = s.replace(/\./g, '').replace(',', '.');
+            } else if (s.includes(',')) {
+                s = s.replace(',', '.');
+            }
+            return parseFloat(s);
+        }
+
+        function detectCategoryFromText(text) {
+            const t = (text || '').toLowerCase();
+            if (t.includes('elektrik') || t.includes('sepas') || t.includes('enerji') || t.includes('ck ') || t.includes('edaş')) return 'Elektrik';
+            if (t.includes('su ') || t.includes('aski') || t.includes('iski') || t.includes('su fatura')) return 'Su';
+            if (t.includes('doğalgaz') || t.includes('dogalgaz') || t.includes('aksagaz') || t.includes('gaz')) return 'Doğalgaz';
+            if (t.includes('temizlik') || t.includes('kapıcı') || t.includes('kapici') || t.includes('görevli')) return 'Temizlik';
+            if (t.includes('asansör') || t.includes('asansor')) return 'Asansör';
+            if (t.includes('bakım') || t.includes('bakim') || t.includes('onarım') || t.includes('onarim') || t.includes('tamir')) return 'Bakım / Onarım';
+            return 'Diğer';
+        }
+
+        function formatImportedDate(raw) {
+            if (raw === null || raw === undefined || raw === '') return formatDateTR(getTodayISO());
+            if (typeof raw === 'number' && typeof XLSX !== 'undefined' && XLSX.SSF) {
+                const parsed = XLSX.SSF.parse_date_code(raw);
+                if (parsed) {
+                    const dt = new Date(parsed.y, parsed.m - 1, parsed.d);
+                    return dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+                }
+            }
+            const str = String(raw).trim();
+            if (/^\d{4}-\d{2}-\d{2}/.test(str)) {
+                return formatDateTR(str.slice(0, 10));
+            }
+            const dm = str.match(/^(\d{1,2})[./-](\d{1,2})[./-](\d{2,4})/);
+            if (dm) {
+                const day = Number(dm[1]);
+                const month = Number(dm[2]) - 1;
+                const year = dm[3].length === 2 ? 2000 + Number(dm[3]) : Number(dm[3]);
+                const dt = new Date(year, month, day);
+                if (!isNaN(dt.getTime())) {
+                    return dt.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+                }
+            }
+            return str.slice(0, 12);
+        }
+
+        function importExpensesFile(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            if (typeof XLSX === 'undefined') {
+                showToast('Excel okuyucu yüklenemedi, lütfen internet bağlantınızı kontrol edin');
+                event.target.value = '';
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const data = new Uint8Array(e.target.result);
+                    const workbook = XLSX.read(data, { type: 'array', raw: true });
+                    const sheet = workbook.Sheets[workbook.SheetNames[0]];
+                    const rows = XLSX.utils.sheet_to_json(sheet, { header: 1, defval: '', raw: true });
+
+                    if (!rows || rows.length < 2) {
+                        showToast('Dosyada içe aktarılacak satır bulunamadı');
+                        return;
+                    }
+
+                    // Başlık satırını otomatik bul (banka ekstrelerinde ilk birkaç satır bilgi olabilir)
+                    let headerIdx = 0;
+                    for (let i = 0; i < Math.min(rows.length, 15); i++) {
+                        const rowStr = rows[i].map(c => String(c).toLowerCase()).join(' ');
+                        if ((rowStr.includes('tutar') || rowStr.includes('borç') || rowStr.includes('borc') || rowStr.includes('işlem') || rowStr.includes('islem') || rowStr.includes('miktar')) &&
+                            (rowStr.includes('açıklama') || rowStr.includes('aciklama') || rowStr.includes('tarih') || rowStr.includes('detay'))) {
+                            headerIdx = i;
+                            break;
+                        }
+                    }
+
+                    const headers = rows[headerIdx].map(h => String(h).toLowerCase().trim());
+                    const dateIdx = headers.findIndex(h => h.includes('tarih') || h.includes('date'));
+                    const titleIdx = headers.findIndex(h => h.includes('açıklama') || h.includes('aciklama') || h.includes('detay') || h.includes('işlem') || h.includes('islem') || h.includes('alıcı') || h.includes('description'));
+                    const amountIdx = headers.findIndex(h => h.includes('tutar') || h.includes('borç') || h.includes('borc') || h.includes('miktar') || h.includes('amount') || h.includes('çıkan') || h.includes('cikan'));
+                    const catIdx = headers.findIndex(h => h.includes('kategori') || h.includes('category') || h.includes('tür') || h.includes('tur'));
+
+                    if (amountIdx === -1) {
+                        showToast('Tutar sütunu bulunamadı (Başlıkta "Tutar" veya "Borç" olmalı)');
+                        return;
+                    }
+
+                    let addedCount = 0;
+                    for (let i = headerIdx + 1; i < rows.length; i++) {
+                        const row = rows[i];
+                        if (!row || row.every(c => String(c).trim() === '')) continue;
+
+                        const rawAmount = parseTRNumber(row[amountIdx]);
+                        if (isNaN(rawAmount) || rawAmount === 0) continue;
+
+                        const amount = Math.abs(rawAmount);
+                        const title = titleIdx !== -1 && String(row[titleIdx]).trim()
+                            ? String(row[titleIdx]).trim().slice(0, 60)
+                            : 'Banka Hareketi';
+                        const category = catIdx !== -1 && String(row[catIdx]).trim()
+                            ? String(row[catIdx]).trim()
+                            : detectCategoryFromText(title);
+                        const date = formatImportedDate(dateIdx !== -1 ? row[dateIdx] : '');
+
+                        appData.expenses.unshift({
+                            id: Date.now() + i,
+                            title,
+                            category,
+                            amount,
+                            date
+                        });
+                        addedCount++;
+                    }
+
+                    if (addedCount > 0) {
+                        saveData();
+                        render();
+                        showToast(`${addedCount} gider kaydı eklendi`);
+                    } else {
+                        showToast('Geçerli gider satırı bulunamadı');
+                    }
+                } catch (err) {
+                    console.error(err);
+                    showToast('Dosya okunamadı');
+                }
+            };
+            reader.readAsArrayBuffer(file);
+            event.target.value = '';
+        }
+
+        function exportExpensesCSV() {
+            const sanitize = (v) => String(v ?? '')
+                .replace(/[\r\n]+/g, ' ') // CSV satır yapısını bozan satır sonlarını temizle
+                .replace(/"/g, '""')       // Çift tırnakları kaçışla
+                .trim();
+
+            const headers = ['Tarih', 'Açıklama', 'Kategori', 'Tutar'];
+            const rows = (appData.expenses || []).map(ex => [
+                `"${sanitize(ex.date || '')}"`,
+                `"${sanitize(ex.title || '')}"`,
+                `"${sanitize(ex.category || 'Diğer')}"`,
+                Number(ex.amount || 0).toFixed(2).replace('.', ',')
+            ].join(';'));
+
+            const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${dosyaAdi()}_Giderler_${currentYear}.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('Giderler CSV formatı korunarak indirildi');
+        }
+
+        // 4. AYARLAR, PDF RAPOR & YEDEK SEKMESİ
+        function renderBackup() {
+            return `
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <h3 class="font-bold text-navy-900 text-sm">Apartman Adı ve Konum</h3>
+                    <input id="apt-adi" maxlength="60" value="${store.apartmentName.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold">
+                    <input id="apt-konum" maxlength="60" placeholder="Konum" value="${store.location.replace(/&/g,'&amp;').replace(/"/g,'&quot;').replace(/</g,'&lt;')}" class="w-full bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm">
+                    <button onclick="saveAptName()" class="w-full bg-emerald-600 text-white font-semibold text-xs py-3 rounded-xl">Kaydet</button>
+                </div>
+
+                <!-- Aylık Aidat Tutarı Belirleme -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-amber-50 text-amber-600 flex items-center justify-center">
+                            <i class="ph-fill ph-coins text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-sm">${currentYear} Aylık Aidat Tutarı</h3>
+                            <p class="text-xs text-slate-500">Seçili yıl için aylık aidat miktarını güncelleyin</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="setting-monthly-fee" value="${appData.monthlyFee}" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-sm font-bold text-navy-900 focus:outline-none focus:ring-2 focus:ring-emerald-500">
+                        <button onclick="updateMonthlyFee()" class="bg-emerald-600 hover:bg-emerald-700 active:scale-[0.98] text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition shrink-0">
+                            Kaydet
+                        </button>
+                    </div>
+                </div>
+
+                <!-- PDF Gelir & Gider Raporu -->
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center">
+                            <i class="ph-fill ph-file-pdf text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-sm">PDF Gelir & Gider Raporu</h3>
+                            <p class="text-xs text-slate-500">Aylık veya yıllık toplu PDF rapor indirin</p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <select id="pdf-month-select" class="flex-1 bg-slate-50 border border-slate-200 rounded-xl px-3 py-2.5 text-xs font-semibold text-navy-900 focus:outline-none focus:ring-2 focus:ring-rose-500">
+                            ${MONTHS.map((m, i) => `<option value="${i}">${m} ${currentYear}</option>`).join('')}
+                        </select>
+                        <button onclick="exportPDF('monthly')" class="bg-rose-600 hover:bg-rose-700 active:scale-[0.98] text-white font-semibold text-xs px-4 py-2.5 rounded-xl flex items-center gap-1.5 transition shrink-0">
+                            <i class="ph-bold ph-file-pdf"></i> Aylık PDF
+                        </button>
+                    </div>
+                    <button onclick="exportPDF('annual')" class="w-full bg-navy-900 hover:bg-navy-800 active:scale-[0.98] text-white font-semibold text-sm py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="ph-bold ph-download-simple"></i> ${currentYear} Yıllık Toplu PDF İndir
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-4">
+                    <div class="flex items-center gap-3">
+                        <div class="w-10 h-10 rounded-xl bg-emerald-50 text-emerald-600 flex items-center justify-center">
+                            <i class="ph-fill ph-file-csv text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-sm">Excel / CSV Raporu İndir</h3>
+                            <p class="text-xs text-slate-500">Tüm dairelerin 2026 ödeme tablosunu indir</p>
+                        </div>
+                    </div>
+                    <button onclick="exportCSV()" class="w-full bg-emerald-600 hover:bg-emerald-700 text-white font-semibold text-sm py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="ph-bold ph-download-simple"></i> ${currentYear} CSV Tablosu İndir
+                    </button>
+                </div>
+
+                <div class="bg-white rounded-3xl p-5 shadow-sm border border-slate-100 space-y-3">
+                    <div class="flex items-center gap-3 mb-1">
+                        <div class="w-10 h-10 rounded-xl bg-slate-100 text-navy-900 flex items-center justify-center">
+                            <i class="ph-fill ph-database text-2xl"></i>
+                        </div>
+                        <div>
+                            <h3 class="font-bold text-navy-900 text-sm">Veri Yedekleme & Geri Yükleme</h3>
+                            <p class="text-xs text-slate-500">Verilerinizi JSON dosyası olarak saklayın</p>
+                        </div>
+                    </div>
+                    <button onclick="exportJSON()" class="w-full bg-navy-900 hover:bg-navy-800 text-white font-semibold text-xs py-3 rounded-xl flex items-center justify-center gap-2 transition">
+                        <i class="ph-bold ph-floppy-disk"></i> JSON Yedeği İndir
+                    </button>
+                    <label class="w-full bg-slate-100 hover:bg-slate-200 text-slate-700 font-semibold text-xs py-3 rounded-xl flex items-center justify-center gap-2 cursor-pointer transition">
+                        <i class="ph-bold ph-upload-simple"></i> Yedekten Geri Yükle (JSON)
+                        <input type="file" accept=".json" class="hidden" onchange="importJSON(event)">
+                    </label>
+                </div>
+
+                <div class="bg-rose-50/60 rounded-3xl p-5 border border-rose-100 space-y-3">
+                    <h3 class="font-bold text-rose-800 text-xs uppercase tracking-wider">Varsayılan Verilere Dön</h3>
+                    <p class="text-xs text-rose-600/90 leading-relaxed">Tüm değişiklikleri silip başlangıçtaki 2026 verilerini tekrar yüklemek isterseniz kullanabilirsiniz.</p>
+                    <button onclick="resetToDefault()" class="bg-white border border-rose-200 text-rose-600 hover:bg-rose-600 hover:text-white font-semibold text-xs px-4 py-2.5 rounded-xl transition">
+                        Verileri Sıfırla
+                    </button>
+                </div>
+            `;
+        }
+
+        // --- DAİRE DETAY MODALI ---
+        function openAptModal(id) {
+            activeAptId = id;
+            renderAptModalContent();
+            const overlay = document.getElementById('apt-modal-overlay');
+            const modal = document.getElementById('apt-modal');
+            overlay.classList.remove('hidden');
+            modal.classList.remove('hidden');
+            setTimeout(() => {
+                overlay.classList.remove('opacity-0');
+                modal.classList.remove('translate-y-full');
+            }, 10);
+        }
+
+        function closeAptModal() {
+            const overlay = document.getElementById('apt-modal-overlay');
+            const modal = document.getElementById('apt-modal');
+            overlay.classList.add('opacity-0');
+            modal.classList.add('translate-y-full');
+            setTimeout(() => {
+                overlay.classList.add('hidden');
+                modal.classList.add('hidden');
+            }, 250);
+        }
+
+        function updateMonthlyFee() {
+            const val = Number(document.getElementById('setting-monthly-fee').value);
+            if (!val || val <= 0) {
+                showToast('Geçerli bir aidat tutarı girin');
+                return;
+            }
+            appData.monthlyFee = val;
+            saveData();
+            render();
+            showToast(`${currentYear} aylık aidatı ${formatTL(val)} olarak güncellendi`);
+        }
+
+        function renderAptModalContent() {
+            const apt = appData.apartments.find(a => a.id === activeAptId);
+            if (!apt) return;
+            const s = getAptStats(apt);
+
+            document.getElementById('apt-modal-title').innerHTML = `
+                <h3 class="font-bold text-navy-900 text-base">Daire ${apt.no} • ${apt.name}</h3>
+                <p class="text-xs text-slate-500 mt-0.5">
+                    Ödenen: <span class="font-bold text-emerald-600">${formatTL(s.paid)}</span> • 
+                    Kalan: <span class="font-bold text-rose-600">${formatTL(s.remaining)}</span>
+                </p>
+            `;
+
+            const monthsHtml = apt.payments.map((p, idx) => {
+                const isPaid = Number(p.amount) > 0;
+                return `
+                    <div class="bg-white rounded-2xl p-3 border ${isPaid ? 'border-emerald-200 bg-emerald-50/20' : 'border-slate-200'} flex flex-col gap-2">
+                        <div class="flex items-center justify-between">
+                            <span class="font-bold text-sm text-navy-900">${MONTHS[idx]} ${currentYear}</span>
+                            <button onclick="toggleMonthPaid(${apt.id}, ${idx})" class="text-xs font-semibold px-3 py-1.5 rounded-lg transition ${isPaid ? 'bg-emerald-600 text-white' : 'bg-slate-100 text-slate-600 hover:bg-slate-200'}">
+                                ${isPaid ? '✓ Ödendi' : 'Ödendi Yap'}
+                            </button>
+                        </div>
+                        <div class="grid grid-cols-2 gap-2">
+                            <input type="number" value="${p.amount || ''}" placeholder="Tutar (TL)" onchange="updateMonthField(${apt.id}, ${idx}, 'amount', this.value)" class="bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                            <div class="relative flex items-center bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5">
+                                <span class="text-xs text-slate-700 truncate flex-1">${p.date || 'Tarih seç'}</span>
+                                <i class="ph ph-calendar text-slate-400 text-sm ml-1 shrink-0"></i>
+                                <input type="date" value="${/^\d{4}-\d{2}-\d{2}$/.test(p.date || '') ? p.date : ''}" onchange="updateMonthField(${apt.id}, ${idx}, 'date', this.value)" class="absolute inset-0 opacity-0 w-full h-full cursor-pointer">
+                            </div>
+                        </div>
+                    </div>
+                `;
+            }).join('');
+
+            document.getElementById('apt-modal-body').innerHTML = `
+                <!-- Aksiyon Butonları -->
+                <div class="grid grid-cols-2 gap-2">
+                    <button onclick="markFullYearPaid(${apt.id})" class="bg-emerald-600 hover:bg-emerald-700 text-white text-xs font-semibold py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
+                        <i class="ph-bold ph-checks"></i> Tüm Yılı Ödendi İşaretle
+                    </button>
+                    <button onclick="openWaModal(${apt.id})" class="bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold py-2.5 rounded-xl flex items-center justify-center gap-1.5 shadow-sm transition">
+                        <i class="ph-fill ph-whatsapp-logo text-emerald-400"></i> WhatsApp Mesajı
+                    </button>
+                </div>
+
+                <!-- Daire / İsim Düzenleme & Silme -->
+                <div class="bg-white border border-slate-200 rounded-2xl p-3 space-y-2">
+                    <div class="flex items-center gap-2">
+                        <input type="number" id="edit-apt-no" value="${apt.no}" class="w-16 bg-slate-50 border border-slate-200 rounded-lg px-2 py-1.5 text-xs font-bold text-center focus:outline-none focus:ring-1 focus:ring-emerald-500" title="Daire No">
+                        <input type="text" id="edit-apt-name" value="${apt.name}" placeholder="Ad Soyad" class="flex-1 bg-slate-50 border border-slate-200 rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none focus:ring-1 focus:ring-emerald-500">
+                        <button onclick="updateAptInfo(${apt.id})" class="bg-navy-900 hover:bg-navy-800 text-white text-xs font-semibold px-3 py-1.5 rounded-lg transition">Kaydet</button>
+                    </div>
+                    <div class="flex items-center justify-between pt-1.5 border-t border-slate-100">
+                        <label class="flex items-center gap-2 cursor-pointer">
+                            <input type="checkbox" ${apt.exempt ? 'checked' : ''} onchange="toggleExempt(${apt.id}, this.checked)" class="w-4 h-4 accent-emerald-600 rounded">
+                            <span class="text-xs font-semibold text-slate-700">Yönetici Muafiyeti (Aidat Dışı)</span>
+                        </label>
+                        <button onclick="deleteApt(${apt.id})" class="text-rose-600 hover:bg-rose-50 text-xs font-semibold px-2.5 py-1 rounded-lg flex items-center gap-1 transition">
+                            <i class="ph-bold ph-trash"></i> Çıkar
+                        </button>
+                    </div>
+                </div>
+
+                <div class="space-y-2.5 pt-1">
+                    ${monthsHtml}
+                </div>
+            `;
+        }
+
+        function toggleMonthPaid(aptId, monthIdx) {
+            const apt = appData.apartments.find(a => a.id === aptId);
+            const p = apt.payments[monthIdx];
+            if (Number(p.amount) > 0) {
+                p.amount = 0;
+                p.date = '';
+            } else {
+                p.amount = appData.monthlyFee;
+                const today = new Date();
+                p.date = today.toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' });
+            }
+            saveData();
+            renderAptModalContent();
+            render();
+        }
+
+        function updateMonthField(aptId, monthIdx, field, value) {
+            const apt = appData.apartments.find(a => a.id === aptId);
+            if (field === 'amount') {
+                apt.payments[monthIdx].amount = Math.max(0, Number(value) || 0);
+            } else {
+                apt.payments[monthIdx].date = formatDateTR(value.trim());
+            }
+            saveData();
+            renderAptModalContent();
+            render();
+        }
+
+        function markFullYearPaid(aptId) {
+            const apt = appData.apartments.find(a => a.id === aptId);
+            const dateStr = new Date().toLocaleDateString('tr-TR', { day: 'numeric', month: 'short' }) + ' Toplu';
+            apt.payments.forEach(p => {
+                if (Number(p.amount) < appData.monthlyFee) {
+                    p.amount = appData.monthlyFee;
+                    if (!p.date) p.date = dateStr;
+                }
+            });
+            saveData();
+            renderAptModalContent();
+            render();
+            showToast(`Daire ${apt.no} için tüm yıl ödendi işaretlendi`);
+        }
+
+        function toggleExempt(aptId, isExempt) {
+            const apt = appData.apartments.find(a => a.id === aptId);
+            apt.exempt = isExempt;
+            saveData();
+            renderAptModalContent();
+            render();
+            showToast(isExempt ? 'Yönetici muafiyeti aktif' : 'Muafiyet kaldırıldı');
+        }
+
+        // --- HIZLI TAHSİLAT MODALI ---
+        function openQuickPayModal() {
+            const aptSel = document.getElementById('qp-apt');
+            aptSel.innerHTML = appData.apartments.map(a => `<option value="${a.id}">Daire ${a.no} - ${a.name}</option>`).join('');
+            const monthSel = document.getElementById('qp-month');
+            monthSel.innerHTML = MONTHS.map((m, i) => `<option value="${i}">${m} ${currentYear}</option>`).join('');
+            document.getElementById('qp-amount').value = appData.monthlyFee;
+            document.getElementById('qp-date').value = getTodayISO();
+            document.getElementById('quickpay-overlay').classList.remove('hidden');
+            document.getElementById('quickpay-modal').classList.remove('hidden');
+        }
+
+        function closeQuickPayModal() {
+            document.getElementById('quickpay-overlay').classList.add('hidden');
+            document.getElementById('quickpay-modal').classList.add('hidden');
+        }
+
+        function saveQuickPay() {
+            const aptId = Number(document.getElementById('qp-apt').value);
+            const monthIdx = Number(document.getElementById('qp-month').value);
+            const amount = Number(document.getElementById('qp-amount').value) || 0;
+            const date = formatDateTR(document.getElementById('qp-date').value.trim());
+
+            const apt = appData.apartments.find(a => a.id === aptId);
+            if (apt) {
+                apt.payments[monthIdx] = { amount, date };
+                saveData();
+                render();
+                closeQuickPayModal();
+                showToast(`Daire ${apt.no} - ${MONTHS[monthIdx]} kaydedildi`);
+            }
+        }
+
+        // --- WHATSAPP MESAJ OLUŞTURUCU ---
+        function openWaModal(aptId) {
+            const apt = appData.apartments.find(a => a.id === aptId);
+            const s = getAptStats(apt);
+            let unpaidMonths = [];
+            apt.payments.forEach((p, idx) => {
+                if (Number(p.amount) < appData.monthlyFee) unpaidMonths.push(MONTHS[idx]);
+            });
+
+            let msg = '';
+            if (apt.exempt) {
+                msg = `Sayın ${apt.name},\n\n${store.apartmentName} (${store.location}) ${currentYear} yılı aidat tablosunda yönetici muafiyetiniz kayıtlıdır. Emeğiniz için teşekkür ederiz.`;
+            } else if (s.remaining === 0) {
+                msg = `Sayın ${apt.name} (Daire ${apt.no}),\n\n${store.apartmentName} ${currentYear} yılı toplam ${formatTL(s.paid)} aidat ödemenizin tamamı alınmıştır. Duyarlılığınız için teşekkür eder, iyi günler dileriz.\n\nApartman Yönetimi`;
+            } else {
+                msg = `Sayın ${apt.name} (Daire ${apt.no}),\n\n${store.apartmentName} ${currentYear} yılı aidat takip özetiniz aşağıdadır:\n• Toplam Ödenen: ${formatTL(s.paid)}\n• Kalan Bakiye: ${formatTL(s.remaining)}\n• Bekleyen Aylar: ${unpaidMonths.slice(0, 6).join(', ')}${unpaidMonths.length > 6 ? '...' : ''}\n\nMüsait olduğunuzda ödemenizi iletmenizi rica eder, iyi günler dileriz.\n\nApartman Yönetimi`;
+            }
+
+            document.getElementById('wa-text').value = msg;
+            document.getElementById('wa-overlay').classList.remove('hidden');
+            document.getElementById('wa-modal').classList.remove('hidden');
+        }
+
+        function closeWaModal() {
+            document.getElementById('wa-overlay').classList.add('hidden');
+            document.getElementById('wa-modal').classList.add('hidden');
+        }
+
+        function copyWaMessage() {
+            const ta = document.getElementById('wa-text');
+            ta.select();
+            document.execCommand('copy');
+            showToast('Mesaj panoya kopyalandı');
+        }
+
+        function shareWhatsApp() {
+            const text = encodeURIComponent(document.getElementById('wa-text').value);
+            window.open(`https://wa.me/?text=${text}`, '_blank');
+        }
+
+        // --- DIŞA AKTARMA VE YEDEKLEME ---
+        function trToAscii(str) {
+            return String(str ?? '')
+                .replace(/ğ/g, 'g').replace(/Ğ/g, 'G')
+                .replace(/ü/g, 'u').replace(/Ü/g, 'U')
+                .replace(/ş/g, 's').replace(/Ş/g, 'S')
+                .replace(/ı/g, 'i').replace(/İ/g, 'I')
+                .replace(/ö/g, 'o').replace(/Ö/g, 'O')
+                .replace(/ç/g, 'c').replace(/Ç/g, 'C')
+                .replace(/₺/g, 'TL');
+        }
+
+        function expenseMatchesMonth(dateStr, monthIdx) {
+            if (!dateStr) return false;
+            const d = String(dateStr).toLowerCase();
+            const shortNames = ['oca', 'şub', 'mar', 'nis', 'may', 'haz', 'tem', 'ağu', 'eyl', 'eki', 'kas', 'ara'];
+            const shortAscii = ['oca', 'sub', 'mar', 'nis', 'may', 'haz', 'tem', 'agu', 'eyl', 'eki', 'kas', 'ara'];
+            if (d.includes(shortNames[monthIdx]) || d.includes(shortAscii[monthIdx])) return true;
+            if (/^\d{4}-\d{2}-\d{2}$/.test(d)) {
+                return Number(d.split('-')[1]) - 1 === monthIdx;
+            }
+            return false;
+        }
+
+        function exportPDF(mode) {
+            if (!window.jspdf || !window.jspdf.jsPDF) {
+                showToast('PDF kütüphanesi yüklenemedi, internet bağlantınızı kontrol edin');
+                return;
+            }
+            const { jsPDF } = window.jspdf;
+            const doc = new jsPDF({ orientation: 'portrait', unit: 'mm', format: 'a4' });
+            const isMonthly = mode === 'monthly';
+            const monthIdx = isMonthly ? Number(document.getElementById('pdf-month-select')?.value || 0) : -1;
+            const monthName = isMonthly ? MONTHS[monthIdx] : '';
+
+            // Başlık
+            doc.setFillColor(15, 23, 42);
+            doc.rect(0, 0, 210, 28, 'F');
+            doc.setTextColor(255, 255, 255);
+            doc.setFontSize(15);
+            doc.text(trToAscii(`${store.apartmentName} - ${currentYear} ${isMonthly ? monthName + ' Ayi ' : 'Yillik Toplu '}Gelir & Gider Raporu`), 14, 13);
+            doc.setFontSize(9);
+            doc.setTextColor(203, 213, 225);
+            doc.text(trToAscii(`${store.location} | Olusturma Tarihi: ${new Date().toLocaleDateString('tr-TR')}`), 14, 21);
+
+            let totalIncome = 0;
+            let incomeRows = [];
+            let extraRows = [];
+            let totalExtra = 0;
+            let expenseRows = [];
+            let totalExpense = 0;
+
+            if (isMonthly) {
+                incomeRows = appData.apartments.map(apt => {
+                    const p = apt.payments[monthIdx] || { amount: 0, date: '' };
+                    const amt = Number(p.amount) || 0;
+                    totalIncome += amt;
+                    return [
+                        apt.no,
+                        trToAscii(apt.name),
+                        apt.exempt ? 'Muaf' : (amt > 0 ? 'Odendi' : 'Bekliyor'),
+                        trToAscii(p.date || '-'),
+                        trToAscii(formatTL(amt))
+                    ];
+                });
+
+                const mExtra = (appData.extraIncomes || []).filter(inc => expenseMatchesMonth(inc.date, monthIdx));
+                extraRows = mExtra.map(inc => {
+                    const amt = Number(inc.amount) || 0;
+                    totalExtra += amt;
+                    return [
+                        trToAscii(inc.date || '-'),
+                        trToAscii(inc.title),
+                        trToAscii(inc.category || 'Diger'),
+                        trToAscii(formatTL(amt))
+                    ];
+                });
+
+                const mExpenses = (appData.expenses || []).filter(ex => expenseMatchesMonth(ex.date, monthIdx));
+                expenseRows = mExpenses.map(ex => {
+                    const amt = Number(ex.amount) || 0;
+                    totalExpense += amt;
+                    return [
+                        trToAscii(ex.date || '-'),
+                        trToAscii(ex.title),
+                        trToAscii(ex.category || 'Diger'),
+                        trToAscii(formatTL(amt))
+                    ];
+                });
+            } else {
+                incomeRows = appData.apartments.map(apt => {
+                    const s = getAptStats(apt);
+                    totalIncome += s.paid;
+                    return [
+                        apt.no,
+                        trToAscii(apt.name),
+                        apt.exempt ? 'Muaf' : (s.remaining === 0 ? 'Tamamlandi' : 'Devam Ediyor'),
+                        trToAscii(formatTL(s.paid)),
+                        trToAscii(formatTL(s.remaining))
+                    ];
+                });
+
+                extraRows = (appData.extraIncomes || []).map(inc => {
+                    const amt = Number(inc.amount) || 0;
+                    totalExtra += amt;
+                    return [
+                        trToAscii(inc.date || '-'),
+                        trToAscii(inc.title),
+                        trToAscii(inc.category || 'Diger'),
+                        trToAscii(formatTL(amt))
+                    ];
+                });
+
+                expenseRows = (appData.expenses || []).map(ex => {
+                    const amt = Number(ex.amount) || 0;
+                    totalExpense += amt;
+                    return [
+                        trToAscii(ex.date || '-'),
+                        trToAscii(ex.title),
+                        trToAscii(ex.category || 'Diger'),
+                        trToAscii(formatTL(amt))
+                    ];
+                });
+            }
+
+            const totalAllIncome = totalIncome + totalExtra;
+            const netBalance = totalAllIncome - totalExpense;
+
+            // Özet Kutuları
+            doc.setTextColor(15, 23, 42);
+            doc.setFontSize(10);
+            doc.setFillColor(236, 253, 245);
+            doc.roundedRect(14, 34, 58, 16, 2, 2, 'F');
+            doc.setFillColor(255, 241, 242);
+            doc.roundedRect(76, 34, 58, 16, 2, 2, 'F');
+            doc.setFillColor(241, 245, 249);
+            doc.roundedRect(138, 34, 58, 16, 2, 2, 'F');
+
+            doc.setFontSize(8);
+            doc.setTextColor(5, 150, 105);
+            doc.text('TOPLAM GELIR (AIDAT+EK)', 18, 40);
+            doc.setFontSize(11);
+            doc.text(trToAscii(formatTL(totalAllIncome)), 18, 46.5);
+
+            // Gider Tablosu
+            let nextY = doc.lastAutoTable.finalY + 10;
+
+            if (extraRows.length > 0) {
+                doc.setFontSize(11);
+                doc.setTextColor(15, 23, 42);
+                doc.text(trToAscii(isMonthly ? `2. Ek Gelirler (${monthName} ${currentYear})` : `2. Ek Gelirler (${currentYear})`), 14, nextY);
+                doc.autoTable({
+                    startY: nextY + 3,
+                    head: [['Tarih', 'Aciklama', 'Kategori', 'Tutar']],
+                    body: extraRows,
+                    styles: { fontSize: 8.5, cellPadding: 2.5 },
+                    headStyles: { fillColor: [13, 148, 136], textColor: 255 },
+                    theme: 'grid'
+                });
+                nextY = doc.lastAutoTable.finalY + 10;
+            }
+
+            doc.setFontSize(11);
+            doc.setTextColor(15, 23, 42);
+            const expStep = extraRows.length > 0 ? '3.' : '2.';
+            doc.text(trToAscii(isMonthly ? `${expStep} Apartman Giderleri (${monthName} ${currentYear})` : `${expStep} Apartman Giderleri (${currentYear})`), 14, nextY);
+
+            doc.autoTable({
+                startY: nextY + 3,
+                head: [['Tarih', 'Aciklama', 'Kategori', 'Tutar']],
+                body: expenseRows.length > 0 ? expenseRows : [['-', 'Bu donem icin kayitli gider yok', '-', '0 TL']],
+                styles: { fontSize: 8.5, cellPadding: 2.5 },
+                headStyles: { fillColor: [225, 29, 72], textColor: 255 },
+                theme: 'grid'
+            });
+
+            const fileName = isMonthly
+                ? `${dosyaAdi()}_${currentYear}_${trToAscii(monthName)}_Rapor.pdf`
+                : `${dosyaAdi()}_${currentYear}_Yillik_Toplu_Rapor.pdf`;
+            doc.save(fileName);
+            showToast(isMonthly ? `${monthName} ayı PDF raporu indirildi` : `${currentYear} yıllık PDF raporu indirildi`);
+        }
+
+        function exportCSV() {
+            const headers = ['Daire No', 'Ad Soyad', 'Durum', ...MONTHS, 'Toplam Ödenen', 'Kalan Aidat', 'Yıllık Hedef'];
+            const rows = appData.apartments.map(apt => {
+                const s = getAptStats(apt);
+                return [
+                    apt.no,
+                    `"${apt.name}"`,
+                    apt.exempt ? 'Yönetici Muaf' : (s.remaining === 0 ? 'Tamamlandı' : 'Devam Ediyor'),
+                    ...apt.payments.map(p => p.amount || 0),
+                    s.paid,
+                    s.remaining,
+                    s.annualTarget
+                ].join(';');
+            });
+
+            // Excel'de Türkçe karakterlerin düzgün açılması için UTF-8 BOM
+            const csvContent = '\uFEFF' + [headers.join(';'), ...rows].join('\n');
+            const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${dosyaAdi()}_${currentYear}_Aidat.csv`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('CSV raporu indirildi');
+        }
+
+        function exportJSON() {
+            const blob = new Blob([JSON.stringify(store, null, 2)], { type: 'application/json' });
+            const url = URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = `${dosyaAdi()}_Yedek_2026_2027.json`;
+            a.click();
+            URL.revokeObjectURL(url);
+            showToast('JSON yedeği indirildi');
+        }
+
+        function importJSON(event) {
+            const file = event.target.files[0];
+            if (!file) return;
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const parsed = JSON.parse(e.target.result);
+                    if (parsed && parsed.years) {
+                        store = parsed;
+                        currentYear = store.selectedYear || 2026;
+                        appData = getYearData(currentYear);
+                        saveData();
+                        render();
+                        showToast('Yedek başarıyla geri yüklendi');
+                    } else if (parsed && Array.isArray(parsed.apartments)) {
+                        store.years[2026].apartments = parsed.apartments;
+                        store.years[2026].monthlyFee = parsed.monthlyFee || 400;
+                        appData = getYearData(currentYear);
+                        saveData();
+                        render();
+                        showToast('2026 yedeği başarıyla aktarıldı');
+                    } else {
+                        showToast('Geçersiz yedek dosyası');
+                    }
+                } catch (err) {
+                    showToast('Dosya okunamadı');
+                }
+            };
+            reader.readAsText(file);
+            event.target.value = '';
+        }
+
+        function resetToDefault() {
+            store = JSON.parse(JSON.stringify(DEFAULT_DATA));
+            currentYear = 2026;
+            appData = getYearData(currentYear);
+            saveData();
+            switchTab('overview');
+            showToast('Varsayılan 2026 & 2027 verileri yüklendi');
+        }
+
+        // İlk yükleme
+        render();
+    </script>
+</body>
+</html>
